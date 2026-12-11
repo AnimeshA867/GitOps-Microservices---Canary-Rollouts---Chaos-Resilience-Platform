@@ -19,7 +19,7 @@ age.key
 tmp/
 
 k6-results*.json
-*swp
+*.swp
 .vscode/
 .DS_Store
 !.env.example
