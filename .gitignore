@@ -1,0 +1,22 @@
+# Private Keys and Certs
+*.agekey
+age.key
+*.key
+*.pem
+
+# Kubeconfigs
+*kubeconfig*
+
+# Plaintext env/secret files
+.env
+.env.*
+*.plain.yaml
+
+# Local Dumps & Scratch Outputs
+*.log
+*.sql
+*.dump
+tmp/
+
+
+
