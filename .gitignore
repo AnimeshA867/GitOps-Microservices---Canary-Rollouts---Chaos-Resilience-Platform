@@ -18,5 +18,9 @@ age.key
 *.dump
 tmp/
 
-
+k6-results*.json
+*swp
+.vscode/
+.DS_Store
+!.env.example
 
