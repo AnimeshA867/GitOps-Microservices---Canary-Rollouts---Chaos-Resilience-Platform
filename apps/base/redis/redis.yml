@@ -1,0 +1,77 @@
+# Redis (apps/base/redis/):
+
+# Deployment (replicas: 1) + ClusterIP Service on port 6379.
+# Pin the image: redis:7-alpine.
+# Pass args --maxmemory 64mb --maxmemory-policy allkeys-lru (prevents Redis OOMKills and sets us up for the M6 Redis eviction chaos drill).
+# Probes: readinessProbe and livenessProbe using exec -> redis-cli ping.
+# Resources: requests: 50m / 64Mi, limits: 200m / 128Mi.
+# Security: runAsNonRoot: true, runAsUser: 999, allowPrivilegeEscalation: false.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  labels:
+    app: redis
+  namespace: app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redis
+  template:
+    metadata:
+      labels:
+        app: redis
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+  
+      containers:
+        - securityContext:
+            allowPrivilegeEscalation: false
+          name: redis
+          image: redis:7-alpine
+          args:
+            - --maxmemory 64mb
+            - --maxmemory-policy allkeys-lru
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            exec:
+              command:
+                - redis-cli
+                - ping
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command:
+                - redis-cli
+                - ping 
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+        
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  namespace: app
+spec:
+  type: ClusterIP
+  ports:
+    - targetPort: 6379
+      port: 6379
+      protocol: TCP
+  selector:
+    app: redis
