@@ -72,6 +72,5 @@ spec:
   ports:
     - targetPort: 6379
       port: 6379
-      protocol: TCP
   selector:
     app: redis
