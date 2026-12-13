@@ -10,6 +10,13 @@ FROM node:22-alpine
 ENV NODE_ENV=production
 WORKDIR /app
 
+# Strip unused package managers (npm/yarn/corepack) from the runtime image
+# to eliminate their CVE surface and shrink image size.
+RUN rm -rf /usr/local/lib/node_modules/npm \
+           /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 ARG SERVICE=api
 
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules
