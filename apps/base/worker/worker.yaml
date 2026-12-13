@@ -22,7 +22,7 @@ spec:
         runAsGroup: 1000
       containers:
         - name: worker
-          image: local/worker:v1
+          image: ghcr.io/animesha867/gitops-worker:0.1.6 # {"$imagepolicy": "flux-system:gitops-worker"}
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 9090
@@ -60,4 +60,3 @@ spec:
               port: 9090
             initialDelaySeconds: 5
             periodSeconds: 10
-          

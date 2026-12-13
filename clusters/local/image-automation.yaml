@@ -1,0 +1,70 @@
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: gitops-api
+  namespace: flux-system
+spec:
+  image: ghcr.io/animesha867/gitops-api
+  interval: 2m
+
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageRepository
+metadata:
+  name: gitops-worker
+  namespace: flux-system
+spec:
+  image: ghcr.io/animesha867/gitops-worker
+  interval: 2m
+
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImagePolicy
+metadata:
+  name: gitops-api
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: gitops-api
+  policy:
+    semver:
+      range: ">=0.1.0"
+
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImagePolicy
+metadata:
+  name: gitops-worker
+  namespace: flux-system
+spec:
+  imageRepositoryRef:
+    name: gitops-worker
+  policy:
+    semver:
+      range: ">=0.1.0"
+
+---
+apiVersion: image.toolkit.fluxcd.io/v1beta2
+kind: ImageUpdateAutomation
+metadata:
+  name: gitops-image-automation
+  namespace: flux-system
+spec:
+  interval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  git:
+    commit:
+      author:
+        email: animeshacharya867+github@no-reply.com
+        name: fluxcdbot
+      messageTemplate: |
+        Update container images
+
+        {{ .Changed.Summary }}
+    push:
+      branch: main
+  update:
+    path: ./apps/base
+    strategy: Setters
