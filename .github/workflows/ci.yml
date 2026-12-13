@@ -1,0 +1,89 @@
+name: CI Security Gates
+
+on:
+    workflow_dispatch:
+    pull_request:
+        branches:
+            - main
+    push:
+        branches:
+            - main
+        paths:
+            - '.github/workflows/ci.yml'
+            - 'apps/src/**'
+
+permissions:
+    contents: read
+
+jobs:
+    security-lint:
+        name: Security Lint
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v4
+              with:
+                fetch-depth: 0
+            - name: Run Gitleaks
+              uses: gitleaks/gitleaks-action@v2
+              env:
+                GITLEAKS_ARGS: "--verbose --redact --exit-code 1"
+                GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            - name: Run Hadolint
+              uses: hadolint/hadolint-action@v3.1.0
+              with:
+                dockerfile: apps/src/Dockerfile
+                failure-threshold: warning
+            - name: Go Check
+              uses: actions/setup-go@v4
+              with:
+                go-version: '1.24'
+            - name: Go vet and test
+              run: cd apps/src && go vet ./... && go test ./...
+    build-scan-push:
+        name: Build, Scan and Push
+        runs-on: ubuntu-latest
+        needs: security-lint
+        strategy:
+            matrix:
+                service: [api, worker]
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - name: Checkout Code
+              uses: actions/checkout@v4
+            - name: Set Image Tag
+              id: meta
+              run: |
+                OWNER=$(echo "${{ github.repository_owner }}" |tr '[:upper:]' '[:lower:]')
+                echo "image=ghcr.io/${OWNER}/gitops-${{ matrix.service}}:0.1.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+            - name: Setup Docker Buildx
+              uses: docker/setup-buildx-action@v3
+            - name: Build Locally
+              uses: docker/build-push-action@v6
+              with:
+                context: ./apps/src
+                file: ./apps/src/Dockerfile
+                build-args: |
+                 SERVICE=${{ matrix.service }}
+                load: true
+                push: false
+                tags: ${{ steps.meta.outputs.image }}
+            - name: Scan Image
+              uses: aquasecurity/trivy-action@0.28.0
+              with:
+                image-ref: ${{ steps.meta.outputs.image}}
+                severity: HIGH,CRITICAL
+                ignore-unfixed: true
+                exit-code: '1'
+            - name: Login to GitHub Container Registry
+              if: (github.event_name == 'push' || github.event_name=='workflow_dispatch') && github.ref == 'refs/heads/main'
+              uses: docker/login-action@v3
+              with:
+                registry: ghcr.io
+                username: ${{ github.actor }}
+                password: ${{ secrets.GITHUB_TOKEN }}
+            - name: Push Image
+              if: (github.event_name == 'push' || github.event_name=='workflow_dispatch') && github.ref == 'refs/heads/main'
+              run: docker push ${{ steps.meta.outputs.image }}
