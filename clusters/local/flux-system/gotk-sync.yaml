@@ -11,7 +11,7 @@ spec:
     branch: main
   secretRef:
     name: flux-system
-  url: ssh://git@github.com/AnimeshA867/GitOps-Microservices---Canary-Rollouts---Chaos-Resilience-Platform
+  url: https://github.com/AnimeshA867/GitOps-Microservices---Canary-Rollouts---Chaos-Resilience-Platform.git
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
