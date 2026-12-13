@@ -18,7 +18,8 @@ spec:
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
-        runAsUser: 65532
+        runAsUser: 1000
+        runAsGroup: 1000
       containers:
         - name: worker
           image: local/worker:v1
@@ -46,7 +47,7 @@ spec:
               memory: 64Mi
             limits:
               cpu: 200m
-              memory: 128Mi
+              memory: 192Mi
           livenessProbe:
             httpGet:
               path: /healthz

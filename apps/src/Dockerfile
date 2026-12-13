@@ -1,19 +1,29 @@
-FROM golang:1.24-alpine AS builder
+FROM node:22-alpine AS deps
 
-WORKDIR /src
+WORKDIR /app
 
-COPY go.mod go.sum ./
-RUN go mod download
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
 
-COPY . .
+FROM node:22-alpine
+
+ENV NODE_ENV=production
+WORKDIR /app
+
+# Strip unused package managers (npm/yarn/corepack) from the runtime image
+# to eliminate their CVE surface and shrink image size.
+RUN rm -rf /usr/local/lib/node_modules/npm \
+           /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 ARG SERVICE=api
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/app ./cmd/${SERVICE}
 
-FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=deps --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node package.json ./
+COPY --chown=node:node src/logger.js ./src/logger.js
+COPY --chown=node:node src/${SERVICE}.js ./src/index.js
 
-COPY --from=builder /out/app /app
+USER node
 
-USER nonroot:nonroot
-
-ENTRYPOINT ["/app"]
+ENTRYPOINT ["node", "src/index.js"]

@@ -24,3 +24,6 @@ k6-results*.json
 .DS_Store
 !.env.example
 
+
+# Node.js
+node_modules/
