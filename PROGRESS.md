@@ -7,7 +7,7 @@
   - [x] Task 1.3b (Step 1): Go API + background worker source, Prometheus metrics, fault hooks, & distroless Dockerfiles
   - [x] Task 1.3b (Step 2): K8s Deployments, Service, & Ingress for API + worker (end-to-end verified)
 - [ ] **M2: GitOps (FluxCD) & Zero-Cost Secrets (SOPS + `age`)**
-  - [ ] Task 2.1: Kustomize structure (`apps/base` + `apps/overlays/local`) & SOPS + `age` encrypted PostgreSQL secret
+  - [x] Task 2.1: Kustomize structure (`apps/base` + `apps/overlays/local`) & SOPS + `age` encrypted PostgreSQL secret
   - [ ] Task 2.2: Bootstrap FluxCD to GitHub (`clusters/local`) with SOPS decryption enabled
 - [ ] **M3: CI Security Gates & Automated Image Updates**
 - [ ] **M4: SLO-Driven Observability (Prometheus, Alertmanager, Grafana, Loki)**
