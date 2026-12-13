@@ -34,12 +34,14 @@ jobs:
               with:
                 dockerfile: apps/src/Dockerfile
                 failure-threshold: warning
-            - name: Go Check
-              uses: actions/setup-go@v4
+            - name: Set up Node.js
+              uses: actions/setup-node@v4
               with:
-                go-version: '1.24'
-            - name: Go vet and test
-              run: cd apps/src && go vet ./... && go test ./...
+                node-version: '22'
+                cache: 'npm'
+                cache-dependency-path: apps/src/package-lock.json
+            - name: Install dependencies and test
+              run: cd apps/src && npm ci && npm test
     build-scan-push:
         name: Build, Scan and Push
         runs-on: ubuntu-latest

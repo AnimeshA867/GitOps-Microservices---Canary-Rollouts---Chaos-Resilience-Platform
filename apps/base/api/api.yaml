@@ -2,14 +2,14 @@
 
 # apps/v1 Deployment (name: api, namespace: app, replicas: 2, label/selector app: api):
 # terminationGracePeriodSeconds: 30
-# Pod securityContext: runAsNonRoot: true, runAsUser: 65532 (distroless nonroot UID)
+# Pod securityContext: runAsNonRoot: true, runAsUser: 1000 (node:22-alpine non-root UID)
 # Container api:
 # image: local/api:v1, imagePullPolicy: IfNotPresent (prevents K8s from trying to pull from Docker Hub)
 # ports: containerPort: 8080
 # envFrom: secretRef: { name: postgres-secret }
 # env: POSTGRES_HOST=postgres, REDIS_HOST=redis, APP_VERSION=v1
 # Container securityContext: allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] }
-# resources: requests (50m / 64Mi), limits (200m / 128Mi)
+# resources: requests (50m / 64Mi), limits (200m / 192Mi)
 # livenessProbe: httpGet on /healthz port 8080 (initialDelaySeconds: 5, periodSeconds: 10)
 # readinessProbe: httpGet on /readyz port 8080 (initialDelaySeconds: 5, periodSeconds: 5)
 # v1 Service (name: api, namespace: app, type: ClusterIP, selector: { app: api }, port: 80 -> targetPort: 8080)
@@ -35,7 +35,8 @@ spec:
       terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
-        runAsUser: 65532  
+        runAsUser: 1000
+        runAsGroup: 1000
       containers:
         - name: api
           image: local/api:v1
@@ -64,7 +65,7 @@ spec:
               memory: 64Mi
             limits:
               cpu: 200m
-              memory: 128Mi
+              memory: 192Mi
           livenessProbe:
             httpGet:
               path: /healthz

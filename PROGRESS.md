@@ -4,7 +4,7 @@
   - [x] Task 1.1: Cluster runtime decision (`k3d`) & multi-node declarative cluster config
   - [x] Task 1.2: Ingress Controller (`ingress-nginx`), namespaces, & `ResourceQuota` / `LimitRange`
   - [x] Task 1.3a: Data tier — PostgreSQL (`StatefulSet` + PVC + `Secret`) & Redis (`Deployment` + `maxmemory`)
-  - [x] Task 1.3b (Step 1): Go API + background worker source, Prometheus metrics, fault hooks, & distroless Dockerfiles
+  - [x] Task 1.3b (Step 1): Express.js API + background worker source, Prometheus metrics, fault hooks, & Node 22 Alpine Dockerfile
   - [x] Task 1.3b (Step 2): K8s Deployments, Service, & Ingress for API + worker (end-to-end verified)
 - [x] **M2: GitOps (FluxCD) & Zero-Cost Secrets (SOPS + `age`)**
   - [x] Task 2.1: Kustomize structure (`apps/base` + `apps/overlays/local`) & SOPS + `age` encrypted PostgreSQL secret

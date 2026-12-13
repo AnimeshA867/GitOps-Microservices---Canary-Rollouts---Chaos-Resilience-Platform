@@ -1,6 +1,6 @@
 # GitOps Microservices, Canary Rollouts & Chaos Resilience Platform
 
-A production-style, **$0-budget** Kubernetes platform built to run lean on a single 16 GB RAM Linux workstation. It combines a multi-node local Kubernetes cluster (`k3d`), a hardened Go microservices stack, GitOps delivery (`FluxCD` + `SOPS`/`age`), CI security gates, SLO-driven observability (`Prometheus`, `Alertmanager`, `Grafana`, `Loki`), automated canary rollouts (`Flagger` + `k6`), and chaos engineering drills with blameless postmortems.
+A production-style, **$0-budget** Kubernetes platform built to run lean on a single 16 GB RAM Linux workstation. It combines a multi-node local Kubernetes cluster (`k3d`), a hardened Express.js (Node.js) microservices stack, GitOps delivery (`FluxCD` + `SOPS`/`age`), CI security gates, SLO-driven observability (`Prometheus`, `Alertmanager`, `Grafana`, `Loki`), automated canary rollouts (`Flagger` + `k6`), and chaos engineering drills with blameless postmortems.
 
 > **Live build tracker:** See [`PROGRESS.md`](./PROGRESS.md) for current task-by-task status.
 
@@ -17,7 +17,7 @@ A production-style, **$0-budget** Kubernetes platform built to run lean on a sin
   - [Cluster & Ingress Layer](#cluster--ingress-layer)
   - [Namespace Guardrails](#namespace-guardrails)
   - [Data Tier (PostgreSQL & Redis)](#data-tier-postgresql--redis)
-  - [Application Tier (Go API & Worker)](#application-tier-go-api--worker)
+  - [Application Tier (Express.js API & Worker)](#application-tier-expressjs-api--worker)
   - [API Endpoints, Metrics & Fault Hooks](#api-endpoints-metrics--fault-hooks)
 - [Milestone Roadmap](#milestone-roadmap)
 - [Repository Structure](#repository-structure)
@@ -40,10 +40,10 @@ flowchart TB
 
         subgraph AppNS["Namespace: app (ResourceQuota + LimitRange)"]
             Ingress -->|"Ingress / -> api:80"| APISvc["Service: api (ClusterIP :80)"]
-            APISvc --> API1["Pod: api (Go / Distroless :8080)"]
-            APISvc --> API2["Pod: api (Go / Distroless :8080)"]
+            APISvc --> API1["Pod: api (Express.js / Node 22 :8080)"]
+            APISvc --> API2["Pod: api (Express.js / Node 22 :8080)"]
 
-            Worker["Pod: worker (Go / Distroless :9090)"]
+            Worker["Pod: worker (Node 22 :9090)"]
 
             API1 & API2 -->|"Cache & Enqueue"| RedisSvc["Service: redis (ClusterIP :6379)"]
             Worker -->|"BRPOP jobs:queue"| RedisSvc
@@ -72,17 +72,17 @@ flowchart TB
 
 ### 2. Application Request & Job Processing Flow
 
-The Go API and background worker implement an asynchronous job queue with read-through caching, cache invalidation, and graceful shutdown draining.
+The Express.js API and Node.js background worker implement an asynchronous job queue with read-through caching, cache invalidation, and graceful shutdown draining.
 
 ```mermaid
 sequenceDiagram
     autonumber
     participant C as Client / k6
     participant I as ingress-nginx
-    participant A as Go API (2 replicas)
+    participant A as Express.js API (2 replicas)
     participant R as Redis (Cache + Queue)
     participant P as PostgreSQL (StatefulSet)
-    participant W as Go Worker (1 replica)
+    participant W as Node.js Worker (1 replica)
 
     Note over C,W: Write Path — Enqueue Job
     C->>I: POST /api/jobs {"payload": "..."}
@@ -152,7 +152,7 @@ flowchart LR
 - **Core Stack:**
   - **Cluster:** `k3d` (`rancher/k3s:v1.35.2-k3s1`, 1 server + 2 agents) on native Linux Docker Engine
   - **Ingress:** `ingress-nginx` (Helm-managed, Prometheus metrics enabled)
-  - **Application:** Go `1.24` (`net/http`, `log/slog` JSON logs, `prometheus/client_golang`), multi-stage build into `gcr.io/distroless/static-debian12:nonroot`
+  - **Application:** Node.js `22` (`express`, `pg`, `ioredis`, `prom-client`, structured JSON logs), multi-stage build on `node:22-alpine` (non-root UID `1000`)
   - **Data Tier:** PostgreSQL `16-alpine` (`StatefulSet` + `local-path` PVC) & Redis `7-alpine` (`allkeys-lru`)
   - **GitOps & Secrets (M2):** FluxCD, Kustomize (`base` + `overlays/local`), Mozilla SOPS + `age`
   - **CI & Supply Chain (M3):** GitHub Actions, Hadolint, Trivy, Gitleaks, `ghcr.io`
@@ -184,13 +184,13 @@ flowchart LR
 | **PostgreSQL** | [`apps/base/postgres/postgres.yaml`](./apps/base/postgres/postgres.yaml) | `StatefulSet` + `ClusterIP` (`5432`) | `postgres:16-alpine` | `100m / 128Mi` → `500m / 384Mi` | `1Gi` `local-path` PVC (`PGDATA` subpath), non-root UID/GID/fsGroup `70`, `allowPrivilegeEscalation: false`, `pg_isready` liveness & readiness probes, credentials injected via `postgres-secret` (`envFrom`). |
 | **Redis** | [`apps/base/redis/redis.yaml`](./apps/base/redis/redis.yaml) | `Deployment` + `ClusterIP` (`6379`) | `redis:7-alpine` | `50m / 64Mi` → `200m / 128Mi` | `--maxmemory 64mb --maxmemory-policy allkeys-lru` (prevents OOMKills & enables M6 eviction chaos drill), non-root UID `999`, `allowPrivilegeEscalation: false`, `redis-cli ping` probes. |
 
-### Application Tier (Go API & Worker)
-Both services are built from [`apps/src/Dockerfile`](./apps/src/Dockerfile) using a parameterized multi-stage build (`ARG SERVICE=api|worker`) producing static binaries (`CGO_ENABLED=0`) in `gcr.io/distroless/static-debian12:nonroot`.
+### Application Tier (Express.js API & Worker)
+Both services are built from [`apps/src/Dockerfile`](./apps/src/Dockerfile) using a parameterized multi-stage build (`ARG SERVICE=api|worker`) on `node:22-alpine` running as non-root `node` (UID `1000`).
 
 | Component | Manifest | Replicas | Port | Resources (Req / Lim) | Hardening & Graceful Shutdown |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **API** | [`apps/base/api/api.yaml`](./apps/base/api/api.yaml) | `2` | `8080` (Svc `80` + Ingress `/`) | `50m / 64Mi` → `200m / 128Mi` | `runAsNonRoot` (UID `65532`), `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `enableServiceLinks: false`, `terminationGracePeriodSeconds: 30`. On `SIGTERM`, `/readyz` flips to `503` immediately and waits 5s for endpoint propagation before draining in-flight HTTP requests. |
-| **Worker** | [`apps/base/worker/worker.yaml`](./apps/base/worker/worker.yaml) | `1` | `9090` (health/metrics) | `50m / 64Mi` → `200m / 128Mi` | Same container hardening as API. Polls Redis `jobs:queue` with `BRPOP`; on `SIGTERM`, finishes any in-flight job using a detached 5s context before exiting cleanly. |
+| **API** | [`apps/base/api/api.yaml`](./apps/base/api/api.yaml) | `2` | `8080` (Svc `80` + Ingress `/`) | `50m / 64Mi` → `200m / 192Mi` | `runAsNonRoot` (UID `1000`), `readOnlyRootFilesystem: true`, `allowPrivilegeEscalation: false`, `capabilities.drop: [ALL]`, `enableServiceLinks: false`, `terminationGracePeriodSeconds: 30`. On `SIGTERM`, `/readyz` flips to `503` immediately and waits 5s for endpoint propagation before draining in-flight HTTP requests. |
+| **Worker** | [`apps/base/worker/worker.yaml`](./apps/base/worker/worker.yaml) | `1` | `9090` (health/metrics) | `50m / 64Mi` → `200m / 192Mi` | Same container hardening as API. Polls Redis `jobs:queue` with `BRPOP`; on `SIGTERM`, finishes any in-flight job before exiting cleanly. |
 
 ### API Endpoints, Metrics & Fault Hooks
 - **API Endpoints (`:8080`, exposed via Ingress at `http://127.0.0.1:8880`):**
@@ -212,7 +212,7 @@ Both services are built from [`apps/src/Dockerfile`](./apps/src/Dockerfile) usin
 
 | Milestone | Scope | Status |
 | :--- | :--- | :--- |
-| **M1: Lean Local Cluster & App Baseline** | Multi-node `k3d` cluster, `ingress-nginx`, `ResourceQuota`/`LimitRange`, PostgreSQL `StatefulSet`, Redis, hardened Go API + Worker, end-to-end verified. | Completed |
+| **M1: Lean Local Cluster & App Baseline** | Multi-node `k3d` cluster, `ingress-nginx`, `ResourceQuota`/`LimitRange`, PostgreSQL `StatefulSet`, Redis, hardened Express.js API + Worker, end-to-end verified. | Completed |
 | **M2: GitOps & Zero-Cost Secrets** | Kustomize (`base` + `overlays/local`), Mozilla SOPS + `age` encrypted secrets, FluxCD bootstrapped to GitHub (`clusters/local`). | In Progress |
 | **M3: CI Security Gates & Auto Image Updates** | GitHub Actions (`Hadolint`, `Trivy`, `Gitleaks` → `ghcr.io`) + Flux Image Automation (`ImageRepository`, `ImagePolicy`, `ImageUpdateAutomation`). | Planned |
 | **M4: SLO-Driven Observability** | Lean `kube-prometheus-stack` + Loki/Promtail (<1.5 GB RAM), Four Golden Signals dashboards, Alertmanager webhook alerts + SLO `PrometheusRule`s. | Planned |
@@ -227,14 +227,16 @@ Both services are built from [`apps/src/Dockerfile`](./apps/src/Dockerfile) usin
 .
 ├── apps/
 │   ├── base/                  # Base Kubernetes manifests
-│   │   ├── api/api.yaml       # Go API Deployment, Service, Ingress
-│   │   ├── worker/worker.yaml # Go Worker Deployment
+│   │   ├── api/api.yaml       # Express.js API Deployment, Service, Ingress
+│   │   ├── worker/worker.yaml # Node.js Worker Deployment
 │   │   ├── postgres/          # PostgreSQL StatefulSet + Service
 │   │   └── redis/             # Redis Deployment + Service
 │   ├── overlays/local/        # Environment-specific Kustomize overlays (M2)
-│   └── src/                   # Go microservices source + multi-stage Dockerfile
-│       ├── cmd/api/main.go
-│       ├── cmd/worker/main.go
+│   └── src/                   # Express.js & Worker source + multi-stage Dockerfile
+│       ├── src/api.js
+│       ├── src/worker.js
+│       ├── src/logger.js
+│       ├── package.json
 │       └── Dockerfile
 ├── clusters/local/            # FluxCD GitOps cluster bootstrap manifests (M2)
 ├── docs/postmortems/          # Blameless chaos drill postmortems (M6)
@@ -272,7 +274,7 @@ helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
 kubectl apply -f infrastructure/namespaces/app-namespace.yaml
 ```
 
-### 3. Build & Import Local Go Microservice Images
+### 3. Build & Import Local Express.js Microservice Images
 ```bash
 docker build --build-arg SERVICE=api -t local/api:v1 ./apps/src
 docker build --build-arg SERVICE=worker -t local/worker:v1 ./apps/src

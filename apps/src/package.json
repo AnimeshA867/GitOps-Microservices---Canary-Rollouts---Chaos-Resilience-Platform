@@ -1,0 +1,20 @@
+{
+  "name": "gitops-platform-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lightweight Express.js API and Redis/PostgreSQL background worker for Kubernetes GitOps, Canary Rollouts, and Chaos Drills",
+  "scripts": {
+    "start:api": "node src/api.js",
+    "start:worker": "node src/worker.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "ioredis": "^5.6.1",
+    "pg": "^8.14.1",
+    "prom-client": "^15.1.3"
+  }
+}
