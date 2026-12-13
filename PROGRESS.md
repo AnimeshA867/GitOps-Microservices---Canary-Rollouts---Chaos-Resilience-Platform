@@ -10,7 +10,7 @@
   - [x] Task 2.1: Kustomize structure (`apps/base` + `apps/overlays/local`) & SOPS + `age` encrypted PostgreSQL secret
   - [x] Task 2.2: Bootstrap FluxCD to GitHub (`clusters/local`) with SOPS decryption enabled
 - [ ] **M3: CI Security Gates & Automated Image Updates**
-  - [ ] Task 3.1: GitHub Actions CI pipeline (Hadolint, Gitleaks, Trivy fail on HIGH/CRITICAL, build & push `api`/`worker` to `ghcr.io`)
+  - [x] Task 3.1: GitHub Actions CI pipeline (Hadolint, Gitleaks, Trivy fail on HIGH/CRITICAL, build & push `api`/`worker` to `ghcr.io`)
   - [ ] Task 3.2: Flux Image Automation (`ImageRepository`, `ImagePolicy`, `ImageUpdateAutomation`) auto-committing new image tags to Git
 - [ ] **M4: SLO-Driven Observability (Prometheus, Alertmanager, Grafana, Loki)**
   - [ ] Alertmanager + webhook alerting (Discord / ntfy.sh / Telegram) + SLO `PrometheusRule` alerts
