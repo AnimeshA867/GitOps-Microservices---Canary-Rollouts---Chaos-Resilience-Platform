@@ -1,4 +1,4 @@
-# apps/base/api/api.yml (3 resources separated by ---):
+# apps/base/api/api.yaml (3 resources separated by ---):
 
 # apps/v1 Deployment (name: api, namespace: app, replicas: 2, label/selector app: api):
 # terminationGracePeriodSeconds: 30
