@@ -12,8 +12,10 @@
 - [x] **M3: CI Security Gates & Automated Image Updates**
   - [x] Task 3.1: GitHub Actions CI pipeline (Hadolint, Gitleaks, Trivy fail on HIGH/CRITICAL, build & push `api`/`worker` to `ghcr.io`)
   - [x] Task 3.2: Flux Image Automation (`ImageRepository`, `ImagePolicy`, `ImageUpdateAutomation`) auto-committing new image tags to Git
-- [ ] **M4: SLO-Driven Observability (Prometheus, Alertmanager, Grafana, Loki)**
+- [x] **M4: SLO-Driven Observability (Prometheus, Alertmanager, Grafana, Loki)**
   - [x] Task 4.1: Lean `kube-prometheus-stack` + Loki/Promtail via Flux `HelmRelease` (<1.5 GB RAM, 24h retention)
-  - [ ] Task 4.2: Four Golden Signals Grafana dashboard, SLO `PrometheusRule` alerts, & Alertmanager webhook routing (Discord / ntfy.sh / Telegram)
+  - [x] Task 4.2: Four Golden Signals Grafana dashboard, SLO `PrometheusRule` alerts, & Alertmanager webhook routing (Discord via SOPS)
 - [ ] **M5: Automated Canary Rollouts (Flagger + k6)**
+  - [ ] Task 5.1: Install Flagger via Flux `HelmRelease` & configure `Canary` CRD for `api` (NGINX Ingress + Prometheus SLO metrics)
+  - [ ] Task 5.2: Run `k6` load test against a deliberately buggy v2 canary (15% 500s / 800ms latency) and prove automatic rollback + Discord alert
 - [ ] **M6: Chaos Drills, Backups (MinIO), & Blameless Postmortems**

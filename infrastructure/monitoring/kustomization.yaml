@@ -5,3 +5,8 @@ resources:
   - loki-stack.yaml
   - kube-prometheus-stack.yaml
   - namespace.yaml
+  - servicemonitor.yaml
+  - prometheus-rules.yaml
+  - alertmanager-config.yaml
+  - discord-webhook-secret.sops.yaml
+  - dashboard-golden-signals.yaml

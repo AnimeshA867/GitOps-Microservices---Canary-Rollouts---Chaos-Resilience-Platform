@@ -1,0 +1,41 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  namespace: monitoring
+  name: prometheus-rule
+spec:
+  groups:
+    - name: app.slo.rules
+      rules:
+        - alert: APIHigh5xxErrorRate
+          expr: sum(rate(http_requests_total{namespace="app",status=~"5.."}[5m])) / sum(rate(http_requests_total{namespace="app"}[5m])) > 0.05
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "API 5xx error rate above 5%"
+            description: "More than 5% of API Requests returned 5xx over the last 5 minutes."
+        - alert: APIHighP95Latency
+          expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{namespace="app"}[5m]))) > 0.5
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High Latency for over 95% Requests"
+            description: "95% of Requests received latency of more than 0.5s for over 5 minutes."
+        - alert: AppPodCrashLooping
+          expr: kube_pod_container_status_waiting_reason{namespace="app",reason="CrashLoopBackOff"} > 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "App Pod is crash looping"
+            description: "App is continuously crash looping."
+        - alert: AppPodOOMKilled
+          expr: kube_pod_container_status_last_terminated_reason{namespace="app",reason="OOMKilled"} > 0
+          for: 0m
+          labels:
+            severity: critical
+          annotations:
+            summary: "App Pods OOM Killed"
+            description: "App Pods ran out of memory and terminated. "

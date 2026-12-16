@@ -43,6 +43,10 @@ spec:
       enabled: false
     alertmanager:
       alertmanagerSpec:
+        alertmanagerConfigSelector: {}
+        alertmanagerConfigNamespaceSelector: {}
+        alertmanagerConfigMatcherStrategy:
+          type: None
         alertmanagerConfigSelectorNilUsesHelmValues: false
         resources:
           requests:
