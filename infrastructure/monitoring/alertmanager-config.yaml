@@ -1,0 +1,27 @@
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: discord-alerts
+  namespace: monitoring
+spec:
+  route:
+    receiver: discord
+    groupBy:
+      - alertname
+      - namespace
+    groupWait: 15s
+    groupInterval: 2m
+    repeatInterval: 1h
+    matchers:
+      - name: severity
+        matchType: "=~"
+        value: "warning|critical"
+  receivers:
+    - name: discord
+      discordConfigs:
+        - apiURL:
+            name: discord-webhook
+            key: webhook-url
+          sendResolved: true
+          title: "[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}"
+          message: '{{ range .Alerts }}Severity: {{ .Labels.severity }} | {{ .Annotations.summary }} — {{ .Annotations.description }}{{ "\n" }}{{ end }}'
