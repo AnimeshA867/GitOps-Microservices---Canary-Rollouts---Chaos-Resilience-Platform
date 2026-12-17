@@ -1,0 +1,8 @@
+apiVersion: flagger.app/v1beta1
+kind: Canary
+metadata:
+  name: api
+  namespace: app
+spec:
+  provider: nginx
+  targetRef: apps/v1

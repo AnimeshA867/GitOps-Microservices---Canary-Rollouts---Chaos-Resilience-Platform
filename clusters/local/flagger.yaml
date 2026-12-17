@@ -1,0 +1,13 @@
+apiVersion: flagger.app/v1beta2
+kind: Kustomization
+metadata:
+  name: flagger
+  namespace: flux-system
+spec:
+  path: ./infrastructure/flagger
+  dependsOn:
+    - name: monitoring
+  interval: 5m
+  prune: true
+  wait: true
+  timeout: 5m

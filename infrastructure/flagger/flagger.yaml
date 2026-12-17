@@ -1,0 +1,31 @@
+apiVersion: helm.toolkit.flexcd.io/v2
+kind: HelmRelease
+metadata:
+  name: flagger
+  namespace: ingress-nginx
+spec:
+  interval: 15m
+  timeout: 10m
+  chart:
+    spec:
+      chart: flagger
+      sourceRef:
+        kind: HelmRepository
+        name: flagger
+        namespace: ingress-nginx
+      interval: 1h
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  values:
+    flagger:
+      meshProvider: nginx
+      metricsServer: http://kube-prometheus-stack-promethues.monitoring:9090
+      resources:
+        requests:
+          cpu: 25m
+          memory: 32Mi
+        limits:
+          cpu: 100m
+          memory: 128Mi
