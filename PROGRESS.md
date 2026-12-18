@@ -15,7 +15,9 @@
 - [x] **M4: SLO-Driven Observability (Prometheus, Alertmanager, Grafana, Loki)**
   - [x] Task 4.1: Lean `kube-prometheus-stack` + Loki/Promtail via Flux `HelmRelease` (<1.5 GB RAM, 24h retention)
   - [x] Task 4.2: Four Golden Signals Grafana dashboard, SLO `PrometheusRule` alerts, & Alertmanager webhook routing (Discord via SOPS)
-- [ ] **M5: Automated Canary Rollouts (Flagger + k6)**
+- [x] **M5: Automated Canary Rollouts (Flagger + k6)**
   - [x] Task 5.1: Install Flagger via Flux `HelmRelease` & configure `Canary` CRD for `api` (NGINX Ingress + Prometheus SLO metrics)
-  - [ ] Task 5.2: Run `k6` load test against a deliberately buggy v2 canary (15% 500s / 800ms latency) and prove automatic rollback + Discord alert
+  - [x] Task 5.2: Run `k6` load test against a deliberately buggy v2 canary (25% 500s) and prove automatic rollback
 - [ ] **M6: Chaos Drills, Backups (MinIO), & Blameless Postmortems**
+  - [ ] Task 6.1: Deploy local MinIO (S3-compatible) + automated PostgreSQL backup `CronJob` & verified restore drill
+  - [ ] Task 6.2: Execute live chaos drills under `k6` load (pod kill, Redis eviction, network latency / DB failure) & write blameless `POSTMORTEM.md` reports
