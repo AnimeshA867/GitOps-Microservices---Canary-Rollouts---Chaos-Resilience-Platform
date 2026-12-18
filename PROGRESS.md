@@ -16,6 +16,6 @@
   - [x] Task 4.1: Lean `kube-prometheus-stack` + Loki/Promtail via Flux `HelmRelease` (<1.5 GB RAM, 24h retention)
   - [x] Task 4.2: Four Golden Signals Grafana dashboard, SLO `PrometheusRule` alerts, & Alertmanager webhook routing (Discord via SOPS)
 - [ ] **M5: Automated Canary Rollouts (Flagger + k6)**
-  - [ ] Task 5.1: Install Flagger via Flux `HelmRelease` & configure `Canary` CRD for `api` (NGINX Ingress + Prometheus SLO metrics)
+  - [x] Task 5.1: Install Flagger via Flux `HelmRelease` & configure `Canary` CRD for `api` (NGINX Ingress + Prometheus SLO metrics)
   - [ ] Task 5.2: Run `k6` load test against a deliberately buggy v2 canary (15% 500s / 800ms latency) and prove automatic rollback + Discord alert
 - [ ] **M6: Chaos Drills, Backups (MinIO), & Blameless Postmortems**
