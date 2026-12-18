@@ -5,4 +5,29 @@ metadata:
   namespace: app
 spec:
   provider: nginx
-  targetRef: apps/v1
+  targetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: api
+  ingressRef:
+    apiVersion: networking.k8s.io/v1
+    kind: Ingress
+    name: api
+  service:
+    port: 80
+    targetPort: 8080
+    portName: http
+  analysis:
+    interval: 30s
+    threshold: 2
+    maxWeight: 50
+    stepWeight: 10
+    metrics:
+      - name: request-success-rate
+        thresholdRange:
+          min: 99
+        interval: 1m
+      - name: request-duration
+        thresholdRange:
+          max: 500
+        interval: 1m
