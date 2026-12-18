@@ -5,3 +5,4 @@ resources:
   - postgres/postgres.yaml
   - api/api.yaml
   - worker/worker.yaml
+  - api/canary.yaml
