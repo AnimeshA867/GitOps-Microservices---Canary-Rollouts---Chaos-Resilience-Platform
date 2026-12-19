@@ -18,6 +18,6 @@
 - [x] **M5: Automated Canary Rollouts (Flagger + k6)**
   - [x] Task 5.1: Install Flagger via Flux `HelmRelease` & configure `Canary` CRD for `api` (NGINX Ingress + Prometheus SLO metrics)
   - [x] Task 5.2: Run `k6` load test against a deliberately buggy v2 canary (25% 500s) and prove automatic rollback
-- [ ] **M6: Chaos Drills, Backups (MinIO), & Blameless Postmortems**
+- [x] **M6: Chaos Drills, Backups (MinIO), & Blameless Postmortems**
   - [x] Task 6.1: Deploy local MinIO (S3-compatible) + automated PostgreSQL backup `CronJob` & verified restore drill
-  - [ ] Task 6.2: Execute live chaos drills under `k6` load (pod kill, Redis eviction, network latency / DB failure) & write blameless `POSTMORTEM.md` reports
+  - [x] Task 6.2: Execute live chaos drills under `k6` load (pod kill, network chaos, Redis eviction, DB saturation, & 12s RTO restore) & write blameless `POSTMORTEM.md`

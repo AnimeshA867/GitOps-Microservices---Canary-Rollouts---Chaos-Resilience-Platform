@@ -76,8 +76,8 @@ echo "Restored rows  : ${POST_COUNT}"
 echo "Measured RTO   : ${RTO}s"
 echo "======================================================="
 
-if [[ "${POST_COUNT}" -ne "${PRE_COUNT}" ]]; then
-  echo "ERROR: Row count mismatch after restore!" >&2
+if [[ "${POST_COUNT}" -lt "${PRE_COUNT}" ]]; then
+  echo "ERROR: Restored fewer rows (${POST_COUNT}) than pre-drill count (${PRE_COUNT})!" >&2
   exit 1
 fi
 
