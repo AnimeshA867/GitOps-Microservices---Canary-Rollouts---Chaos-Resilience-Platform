@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - redis/redis.yaml
   - postgres/postgres.yaml
+  - postgres/backup-cronjob.yaml
   - api/api.yaml
   - worker/worker.yaml
   - api/canary.yaml
