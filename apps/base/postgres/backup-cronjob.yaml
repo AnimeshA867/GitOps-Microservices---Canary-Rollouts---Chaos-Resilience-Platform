@@ -1,0 +1,95 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: app
+spec:
+  schedule: "0 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          volumes:
+            - name: backup
+              emptyDir: {}
+          initContainers:
+            - name: pg-dump
+              image: postgres:16-alpine
+              command:
+                - sh
+                - -c
+                - |
+                  set -euo pipefail
+                  pg_dump -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" | gzip > /backup/appdb.sql.gz
+                  ls -lh /backup/appdb.sql.gz
+              envFrom:
+                - secretRef:
+                    name: postgres-secret
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-secret
+                      key: POSTGRES_PASSWORD
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            - name: s3-upload
+              image: amazon/aws-cli:2.44.5
+              command:
+                - sh
+                - -c
+                - |
+                  set -euo pipefail
+                  ENDPOINT="http://minio-service.minio.svc.cluster.local:9000"
+                  KEY="appdb-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+                  aws --endpoint-url "$ENDPOINT" s3 mb s3://pg-backups || true
+                  aws --endpoint-url "$ENDPOINT" s3 cp /backup/appdb.sql.gz "s3://pg-backups/${KEY}"
+                  echo "Backup uploaded: s3://pg-backups/${KEY}"
+              env:
+                - name: AWS_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: minio-backup-secret
+                      key: MINIO_ROOT_USER
+                - name: AWS_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: minio-backup-secret
+                      key: MINIO_ROOT_PASSWORD
+                - name: AWS_DEFAULT_REGION
+                  value: us-east-1
+                - name: HOME
+                  value: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
